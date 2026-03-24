@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block navbar %}
+<nav class="navbar navbar-expand-sm navbar-light bg-light shadow">
+    <a class="navbar-brand">
+        Car Sharing System
+    </a>
+    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+        <ul class="navbar-nav">
+            <li class="nav-item">
+                <a class="nav-link" href="/home">Home</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="/driver">Driver Page</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="/consumer">Passenger Page</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="/quit">Log Out</a>
+            </li>
+        </ul>
+    </div>
+</nav>
+{% endblock %}
+{% block content %}
+{% include "get_flash.html" %}
+<div class="container mt-5">
+    <h2 class="text-center">Payment for Ride</h2>
+    <div class="card shadow-lg mb-4" style="background-color: #f8f9fa; color: black;">
+        <div class="card-body">
+            <h5 class="card-title text-center">{{ ride.origin }} → {{ ride.destination }}</h5>
+            <p class="card-text text-center">
+                Date & Time: {{ ride.date_time }}<br>
+                Cost: £{{ ride.cost }}<br>
+                Seats Available: {{ ride.available_seats }}
+            </p>
+            <form method="POST" action="{{ url_for('payment', ride_id=ride.id) }}">
+                {{ form.hidden_tag() }}
+                <div class="form-group row justify-content-center">
+                    <label for="card_number" class="col-md-2 col-form-label">Card Number</label>
+                    <div class="col-md-6">
+                        {{ form.card_number(class_="form-control") }}
+                    </div>
+                </div>
+                <div class="form-group row justify-content-center">
+                    <label for="expiry_date" class="col-md-2 col-form-label">Expiry Date (MMYY)</label>
+                    <div class="col-md-6">
+                        {{ form.expiry_date(class_="form-control") }}
+                    </div>
+                </div>
+                <div class="form-group row justify-content-center">
+                    <label for="cvv" class="col-md-2 col-form-label">CVV</label>
+                    <div class="col-md-6">
+                        {{ form.cvv(class_="form-control") }}
+                    </div>
+                </div>
+                <div class="form-group row justify-content-center">
+                    <div class="col-md-6">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="save_card" name="save_card">
+                            <label class="form-check-label" for="save_card">
+                                Save card details for future purchases
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group row justify-content-center">
+                    <div class="col-md-8 text-center">
+                        <button type="submit" class="btn btn-success w-100">Book/Pay</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

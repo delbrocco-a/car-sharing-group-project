@@ -1,0 +1,7 @@
+{% extends "login.html" %}
+{% block password_confirmation %}
+<div class="form-group mb-3">
+    <label for="password_confirmation">Confirm Password:</label>
+    {{ form.password_confirmation(class="form-control", placeholder="Confirm your password") }}
+</div>
+{% endblock %}

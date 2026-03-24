@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .chat-container {
+        padding: 10px;
+        background-color: #f9f9f9;
+        height: 500px;
+        overflow-y: auto;
+    }
+    .message {
+        padding: 8px 15px;
+        border-radius: 15px;
+        margin-bottom: 5px;
+        width: 75%;
+    }
+    .own-message {
+        background-color: #e7f5ff;
+        margin-left: auto;
+        text-align: right;
+        border: 1px solid #d0e2f2;
+    }
+    .other-message {
+        background-color: #ffffff;
+        margin-right: auto;
+        text-align: left;
+        border: 1px solid #f0f0f0;
+    }
+</style>
+
+<div class="container mt-3">
+    <div class="card">
+        <div class="card-header">
+            Chat about the ride from {{ ride.origin }} to {{ ride.destination }}
+        </div>
+        <div class="card-body chat-container" id="chat-window">
+            <ul class="list-unstyled">
+                {% for message in messages %}
+                <li>
+                    <div class="{% if message.sender_id == current_user.id %}own-message{% else %}other-message{% endif %} message">
+                        <strong>{{ message.sender.email }}</strong>: {{ message.content }}
+                        <div class="text-muted small">{{ message.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        <div class="card-footer">
+            <form action="{{ url_for('chat', ride_id=ride.id) }}" method="post">
+                <div class="input-group">
+                    <input type="text" name="content" class="form-control" placeholder="Type a message...">
+                    <div class="input-group-append">
+                        <button class="btn btn-outline-primary" type="submit">Send</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('chat-window').scrollTop = document.getElementById('chat-window').scrollHeight;
+</script>
+{% endblock %}

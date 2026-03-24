@@ -1,0 +1,102 @@
+{% extends 'admin/master.html' %}
+{% block body %}
+<div class="container mt-5">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <h2 class="text-center">Admin Dashboard</h2>
+    <p class="text-center">Welcome to the admin dashboard. Here you can manage the system.</p>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title">Configure Booking Fee</h5>
+            <form method="POST" action="{{ url_for('admin.index') }}">
+                {{ form.hidden_tag() }}
+                <div class="form-group">
+                    {{ form.booking_fee.label(class="form-label") }}
+                    {{ form.booking_fee(class="form-control") }}
+                </div>
+                <div class="form-group">
+                    {{ form.submit(class="btn btn-primary") }}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Display weekly income -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title">Weekly Income</h5>
+            <p>Total Income for the Week: £{{ "%.2f"|format(weekly_income) }}</p>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title">Weely Income </h5>
+            <canvas id="incomeChart" width="900" height="400"></canvas>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@2.9.4/dist/Chart.min.js"></script>
+<script>
+    var daily_income = {{ daily_income | safe }}
+    var ctx = document.getElementById('incomeChart').getContext('2d');
+    
+    var lineChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: Object.keys(daily_income),
+            datasets: [
+                {
+                label: "Daily Income (£)",
+                data: Object.values(daily_income),
+                borderColor: "rgb(0, 0, 0)",
+                lineTensions: 0.1
+            }
+        ]
+        },
+        options: {
+            responsive: false,
+            maintainAspectRatio: false,
+            title: {
+                display: true,
+                text: 'Weekly Income',
+                fontSize: 16,
+                padding: 20
+            },
+            scales: {
+                xAxes: [{
+                    scaleLabel: {
+
+                        display: true,
+                        labelString: 'Date',
+                        fontSize: 14
+                    }
+                }],
+                yAxes: [{
+                    scaleLabel: {
+                        display: true,
+                        labelString: 'Income (£)',
+                        fontSize: 14
+                    },
+                    ticks: {
+                        beginAtZero: true
+                    }
+                }]
+            },
+            legend: {
+                position: 'top'
+            }
+        }
+    });
+</script>
+{% endblock %}

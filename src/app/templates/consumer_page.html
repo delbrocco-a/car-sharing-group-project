@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block navbar %}
+<nav class="navbar navbar-expand-sm navbar-light bg-light shadow">
+    <a class="navbar-brand">
+        Car Sharing System
+    </a>
+    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+        <ul class="navbar-nav">
+            <li class="nav-item">
+                <a class="nav-link" href="/home">Home</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="/driver">Driver Page</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="/consumer">Passenger Page</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="/quit">Log Out</a>
+            </li>
+        </ul>
+    </div>
+</nav>
+{% endblock %}
+
+
+{% block content %}
+{% include "get_flash.html" %}
+<div class="container mt-5">
+    <h2 class="text-center">Search for Rides</h2>
+    <form method="POST" action="{{ url_for('consumer_page') }}">
+        <div class="form-row justify-content-center">
+            <div class="col-md-2"><!--Blankspace for Centering--></div>
+            
+            <!-- Origin Search -->
+            <div class="col-md-2">
+                <input type="text" class="form-control" name="origin_search" placeholder="Search for Origin" value="{{ origin_query if origin_query else '' }}">
+            </div>
+            
+            <!-- Destination Search -->
+            <div class="col-md-2">
+                <input type="text" class="form-control" name="destination_search" placeholder="Search for Destination" value="{{ destination_query if destination_query else '' }}">
+            </div>
+            
+            <!-- Date Search -->
+            <div class="col-md-2">
+                <input type="date" class="form-control" name="date_search" placeholder="Select Date" value="{{ date_query if date_query else '' }}">
+            </div>
+            
+            <!-- Time Search -->
+            <div class="col-md-2">
+                <input type="time" class="form-control" name="time_search" placeholder="Select Time" value="{{ time_query if time_query else '' }}">
+            </div>
+            
+            <!-- Submit Button -->
+            <div class="col-md-2 d-flex align-items-center">
+                <button type="submit" class="btn btn-primary" style="background-color: #052aa1; border-color: #052aa1;">Search</button>
+            </div>
+        </div>
+    </form>
+    
+    
+    <form method="GET" action="{{ url_for('consumer_page') }}">
+        <div class="form-row justify-content-center mt-2">
+            <div class="col-md-4 d-flex justify-content-center">
+                <button type="submit" class="btn btn-secondary" style="width: 100%; background-color: #5a6268; border-color: #5a6268;">
+                    Reset Search
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Request a Ride Form -->
+<div class="card p-4 shadow border mt-5">
+    <h3 class="text-center mb-4">Request a Ride</h3>
+    <form method="POST" action="{{ url_for('consumer_page') }}">
+        {{ request_form.hidden_tag() }}
+        <div class="mb-3">
+            <label class="form-label">Pick-up Location:</label>
+            {{ request_form.origin(class_="form-control") }}
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Destination:</label>
+            {{ request_form.destination(class_="form-control") }}
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Time of Ride:</label>
+            {{ request_form.date_time(class_="form-control", type="datetime-local") }}
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Seats Needed:</label>
+            {{ request_form.seats_needed(class_="form-control", type="number", min="1") }}
+        </div>
+        <div class="d-flex justify-content-end">
+            <button type="submit" class="btn btn-primary">Submit Ride Request</button>
+        </div>
+    </form>
+</div>
+    
+    <br>
+
+    {% if no_results_found %}
+        <p class="text-center mt-4">No rides match your search criteria. Please try again with different parameters.</p>
+    {% endif %} 
+
+    <h2 class="text-center">Your Booked Rides</h2>
+
+<div class="card p-4 shadow border mt-3">
+    {% if user_rides %}
+        {% for ride in user_rides %}
+        <div class="border p-3 mb-3 card bg-success text-white">
+            <div class="card-body">
+                <h5 class="card-title text-center">{{ ride.origin }} → {{ ride.destination }}</h5>
+                <p class="card-text">
+                    <strong>Date & Time:</strong> {{ ride.date_time }}<br>
+                    <strong>Cost:</strong> £{{ "%.2f"|format(ride.cost) }}<br>
+                    <strong>Status:</strong> {{ ride.status.capitalize() }}
+                </p>
+
+                <div class="d-flex flex-column">
+                    {% if ride.stat != "completed" %}
+                    <form method="POST" action="{{ url_for('cancel_ride', booking_id=ride.booking_id) }}">
+                        <button type="submit" class="btn btn-danger mb-2 w-100">Cancel Booking</button>
+                    </form>
+                    {% endif %}
+                    <button class="btn btn-primary w-100" data-toggle="modal" data-target="#rideDetailsModal{{ ride.id }}">
+                        View Details
+                    </button>
+                    <button class="btn btn-light mb-2 w-100" onclick="location.href='{{ url_for('chat', ride_id=ride.id) }}'">
+                        Chat with Driver
+                    </button>
+                    {% if ride.status == "completed" %}
+                
+                    <!-- Form to rate the ride -->
+                    <form method="POST" action="{{ url_for('rate_ride', booking_id=ride.booking_id) }}">
+                        <button type="submit" class="btn btn-warning mb-2 w-100">
+                            {% if ride.rating %}
+                                Re-submit Rating
+                            {% else %}
+                                Submit Rating
+                            {% endif %}
+                        </button>
+                        <div class="d-flex justify-content-between mb-3">
+                            <label for="rating">Rate your ride (1-5):</label>
+                            <label>
+                                <input type="radio" name="rating" value="1" {% if ride.rating == 1 %}checked{% endif %}> 1
+                            </label>
+                            <label>
+                                <input type="radio" name="rating" value="2" {% if ride.rating == 2 %}checked{% endif %}> 2
+                            </label>
+                            <label>
+                                <input type="radio" name="rating" value="3" {% if ride.rating == 3 %}checked{% endif %}> 3
+                            </label>
+                            <label>
+                                <input type="radio" name="rating" value="4" {% if ride.rating == 4 %}checked{% endif %}> 4
+                            </label>
+                            <label>
+                                <input type="radio" name="rating" value="5" {% if ride.rating == 5 %}checked{% endif %}> 5
+                            </label>
+                        </div>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal for Ride Details -->
+        <div class="modal fade" id="rideDetailsModal{{ ride.id }}" tabindex="-1" role="dialog" aria-labelledby="rideDetailsModalLabel{{ ride.id }}" aria-hidden="true">
+            <div class="modal-dialog" role="document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="rideDetailsModalLabel{{ ride.id }}">Ride Details</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body text-dark">
+                        <p><strong>Origin:</strong> {{ ride.origin }}</p>
+                        <p><strong>Destination:</strong> {{ ride.destination }}</p>
+                        <p><strong>Date & Time:</strong> {{ ride.date_time }}</p>
+                        <p><strong>Cost:</strong> £{{ ride.cost }}</p>
+                        <p><strong>Available Seats:</strong> {{ ride.available_seats }}</p>
+                        <p><strong>Status:</strong> {{ ride.status }}</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p class="text-center mt-4">No bookings yet. Search for a ride and make a booking.</p>
+    {% endif %}
+</div>
+
+    <h2 class="text-center mt-5">
+        Available Rides
+        {% if origin_query %}
+            from "{{ origin_query }}"
+        {% endif %}
+        {% if destination_query %}
+            to "{{ destination_query }}"
+        {% endif %}
+        {% if time_query %}
+            at "{{ time_query }}"
+        {% endif %}
+        {% if date_query %}
+            on "{{ date_query }}"
+        {% endif %}
+    </h2>
+
+    {% if available_rides %}
+        <div class="row justify-content-center">
+            {% for ride in available_rides %}
+            <div class="col-md-6">
+                <div class="card shadow-lg mb-4" style="background-color: #596b8d; color: white;">
+                    <div class="card-body">
+                        <h5 class="card-title text-center">{{ ride.origin }} → {{ ride.destination }}</h5>
+                        <p class="card-text">
+                            Date & Time: {{ ride.date_time }}<br>
+                            Cost: £{{ ride.cost }}<br>
+                            Available Seats: {{ ride.available_seats }}
+                        </p>
+                        <div class="d-flex justify-content-end">
+                            <form method="POST" action="{{ url_for('payment', ride_id=ride.id) }}">
+                                <button type="submit" class="btn btn-primary" style="background-color: #052aa1; border-color: #052aa1;">
+                                    Book Ride
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="text-center mt-4">No available rides at the moment.</p>
+    {% endif %}
+{% endblock %}

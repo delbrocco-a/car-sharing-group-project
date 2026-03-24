@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% block navbar %}
+<nav class="navbar navbar-expand-sm navbar-light bg-light shadow">
+    <a class="navbar-brand" href="#">Car Sharing System</a>
+    <button class="navbar-toggler" type="button" data-toggle="collapse" 
+            data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" 
+            aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+        <ul class="navbar-nav">
+            <li class="nav-item"><a class="nav-link" href="/home">Home</a></li>
+            <li class="nav-item"><a class="nav-link" href="/driver">Driver Page</a></li>
+            <li class="nav-item"><a class="nav-link" href="/consumer">Passenger Page</a></li>
+            <li class="nav-item"><a class="nav-link" href="/quit">Log Out</a></li>
+        </ul>
+    </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-5" style="max-width: 900px;">
+
+    <!-- Weekly Income Section -->
+    <div class="card p-4 shadow border mb-4">
+        <h4 class="text-center">Your Weekly Income Including Booking Fees</h4>
+        <p class="text-center" style="font-size: 1.5em;">
+            £{{ "%.2f"|format(weekly_income) }}
+        </p>
+        <canvas id="driverIncomeChart" width="900" height="400"></canvas>
+    </div>
+
+    <!-- Ride Posting / Editing Form -->
+    <div class="card p-4 shadow border">
+        <h3 class="text-center mb-4">
+            {% if editing %}
+                Edit Your Ride
+            {% else %}
+                Post a ride you are offering
+            {% endif %}
+        </h3>
+        <form method="POST" action="{{ url_for('driver_page')}}">
+            {{ form.hidden_tag() }}
+            <div class="mb-3">
+                <label class="form-label">Pick up:</label>
+                {{ form.origin(class_="form-control") }}
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Destination:</label>
+                {{ form.destination(class_="form-control") }}
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Time of Ride:</label>
+                {{ form.date_time(class_="form-control", type="datetime-local") }}
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Charge for Ride (£):</label>
+                {{ form.cost(class_="form-control", type="number", min="0", step="0.01") }}
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Available Seats:</label>
+                {{ form.available_seats(class_="form-control", type="number", min="1") }}
+            </div>
+            <div class="d-flex justify-content-end">
+                <button type="submit" class="btn btn-primary">
+                    {% if editing %}
+                        Update Ride
+                    {% else %}
+                        Post Ride
+                    {% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Active Rides Listing -->
+    <h4 class="text-center mt-4">Your Active Rides</h4>
+    <div class="card p-4 shadow border mt-3">
+        {% set active_rides = rides | selectattr('status', 'equalto', 'active') | list %}
+        {% if active_rides %}
+            {% for ride in active_rides %}
+            <div class="border p-3 mb-3 card bg-success text-white">
+                <div class="card-body">
+                    <h5 class="card-title text-center">
+                        {{ ride.origin.capitalize() }} → {{ ride.destination.capitalize() }}
+                    </h5>
+                    <p class="card-text">
+                        Date & Time: {{ ride.date_time }}<br>
+                        Cost: £{{ "%.2f"|format(ride.cost) }}<br>
+                        Status: {{ ride.status.capitalize() }}
+                    </p>
+
+                    {% if ride.bookings|length > 0 %}
+                        <form method="POST" action="{{ url_for('complete_ride', ride_id=ride.id) }}">
+                            <button type="submit" class="btn btn-primary">Mark ride as complete</button>
+                        </form>
+                    {% else %}
+                        <form method="POST" action="{{ url_for('driver_cancel_ride', ride_id=ride.id) }}">
+                            <button type="submit" class="btn btn-danger">Cancel ride</button>
+                        </form>
+                    {% endif %}
+                    <button type="button" class="btn btn-light" onclick="location.href='{{ url_for('chat', ride_id=ride.id) }}'">
+                        Chat with Passengers
+                    </button>
+                    <form method="GET" action="{{ url_for('driver_page', ride_id=ride.id) }}">
+                        <button type="submit" class="btn mt-2" 
+                                style="background-color: #ffc107; border-color: #ffc107; color: white;">
+                            Edit Ride
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p class="text-center">No active rides.</p>
+        {% endif %}
+    </div>
+
+    <!-- Completed Rides Listing -->
+    <h4 class="text-center mt-5">Your Completed Rides</h4>
+    <div class="card p-4 shadow border mt-3">
+        {% set completed_rides = rides | selectattr('status', 'equalto', 'completed') | list %}
+        {% if completed_rides %}
+            {% for ride in completed_rides %}
+            <div class="border p-3 mb-3 card" style="background-color: #596b8d; color: white;">
+                <div class="card-body">
+                    <h5 class="card-title text-center">{{ ride.origin }} → {{ ride.destination }}</h5>
+                    <p class="card-text">
+                        Date & Time: {{ ride.date_time }}<br>
+                        Cost: £{{ "%.2f"|format(ride.cost) }}<br>
+                        Status: {{ ride.status.capitalize() }}<br>
+                        {% if ride.avg_rating %}
+                            Rating: {{ "%.1f"|format(ride.avg_rating) }} / 5.0
+                        {% else %}
+                            Rating: No Rating Yet!
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p class="text-center">No completed rides yet.</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Pending Ride Requests -->
+<h4 class="text-center mt-5">Pending Ride Requests</h4>
+<div class="card p-4 shadow border mt-3">
+    {% if pending_requests %}
+        {% for req in pending_requests %}
+        <div class="border p-3 mb-3 card bg-light text-dark">
+            <div class="card-body">
+                <h5 class="card-title text-center">{{ req.origin }} → {{ req.destination }}</h5>
+                <p class="card-text">
+                    Date & Time: {{ req.date_time }}<br>
+                    Seats Needed: {{ req.seats_needed }}
+                </p>
+                <form method="POST" action="{{ url_for('accept_request', request_id=req.id) }}">
+                    <div class="form-group">
+                        <label for="cost{{ req.id }}">Set Ride Cost (£):</label>
+                        <input type="number" class="form-control" name="cost" min="0" step="0.01" id="cost{{ req.id }}" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Accept Request</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p class="text-center">No pending ride requests.</p>
+    {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@2.9.4/dist/Chart.min.js"></script>
+<script>
+    var dailyIncome = {{ daily_income | safe }};
+    var ctx = document.getElementById('driverIncomeChart').getContext('2d');
+        
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: Object.keys(dailyIncome),
+            datasets: [{
+                label: 'Daily Earnings (£)',
+                data: Object.values(dailyIncome),
+                borderColor: "rgb(0, 0, 0)",
+                lineTensions: 0.1
+            }]
+        },
+        options: {
+            responsive: false,
+            maintainAspectRatio: false,
+            title: {
+                display: true,
+                text: 'Weekly Income',
+                fontSize: 16,
+                padding: 20
+            },
+            scales: {
+                xAxes: [{
+                    scaleLabel: {
+
+                        display: true,
+                        labelString: 'Date',
+                        fontSize: 14
+                    }
+                }],
+                yAxes: [{
+                    scaleLabel: {
+                        display: true,
+                        labelString: 'Income (£)',
+                        fontSize: 14
+                    },
+                    ticks: {
+                        beginAtZero: true
+                    }
+                }]
+            },
+            legend: {
+                position: 'top'
+            }
+        }
+    });
+</script>
+{% endblock %}

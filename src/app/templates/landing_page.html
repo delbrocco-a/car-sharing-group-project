@@ -1,0 +1,24 @@
+{% extends "login_base.html" %}
+{% block content %}
+<div class="row">
+  <div class="col-md-6">
+    <img class="img-fluid" src="{{ url_for('static', filename='imgs/landing_page_img.jpg') }}" alr="https://www.pexels.com/photo/a-car-in-a-city-14667458/">
+  </div>
+  <div class="col-md-6 d-flex flex-column justify-content-center">
+    <div class="row d-flex flex-column justify-content-center align-items-center">
+      <a href="/login" class="btn btn-primary">Log In</a>
+      <p class="text-centre">
+        "If you're already a user then log in"
+      </p>
+    </div>
+    <br><br><hr class="border border-primary"/><br><br>
+    <div class="row d-flex flex-column justify-content-center align-items-center">
+      <a href="/signup" class="btn btn-primary">Sign Up</a>
+      <p class="text-centre">
+        "If you do not have an account sign up here"
+      </p>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
